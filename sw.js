@@ -1,5 +1,5 @@
 /* Service worker: офлайн-оболочка для расписания. */
-const CACHE = 'rasp-v10';
+const CACHE = 'rasp-v11';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // GitHub API и прочее — только сеть
 
-  const isData = url.pathname.endsWith('schedule.json');
+  const isData = url.pathname.endsWith('schedule.json') || url.pathname.endsWith('changes.json');
 
   if (isData) {
     // свежие данные в приоритете, кэш — запасной вариант

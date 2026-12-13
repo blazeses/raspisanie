@@ -340,11 +340,62 @@ h2 small{display:block;font-size:12px;font-weight:600;letter-spacing:.14em;text-
 .gbox[open] .gsum{padding-bottom:16px}
 #game .gwrap{display:grid;gap:clamp(18px,3vw,40px);align-items:center}
 #gc{
-  display:block;width:100%;max-width:340px;aspect-ratio:3/4;
+  display:block;width:100%;max-width:460px;aspect-ratio:3/4;
   border:1px solid rgba(255,255,255,.07);border-radius:var(--r-sm);
   background:rgba(255,255,255,.012);
   margin:0 auto;touch-action:manipulation;cursor:pointer;
 }
+/* ---------- автообновление и лог изменений ---------- */
+.sync-note{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12.5px;color:var(--fg-2);margin:6px 0 0;letter-spacing:.01em;
+}
+.sync-note i{
+  width:6px;height:6px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 8px var(--accent);display:inline-block;flex:0 0 auto;
+}
+.changes-card{
+  margin:0 0 22px;padding:16px 18px;border-radius:var(--r-sm);
+  background:rgba(255,184,41,.06);
+  border:1px solid rgba(255,184,41,.28);
+  border-left:3px solid var(--hot);
+}
+.changes-card[hidden]{display:none}
+.changes-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.changes-title{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--hot);
+}
+.changes-time{font-size:12px;color:var(--fg-2)}
+.changes-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.changes-list li{
+  display:flex;gap:10px;align-items:baseline;font-size:13.5px;line-height:1.45;color:var(--fg);
+}
+.changes-date{
+  flex:0 0 auto;font-size:12px;font-weight:600;color:var(--accent);
+  background:rgba(255,255,255,.06);border:0;border-radius:6px;
+  padding:2px 8px;cursor:pointer;font-family:inherit;
+  transition:background .2s var(--ease),color .2s var(--ease);
+}
+.changes-date:hover{background:var(--accent);color:var(--accent-ink)}
+.changes-badge{
+  flex:0 0 auto;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
+  padding:1px 6px;border-radius:4px;
+}
+.changes-badge.changed{background:rgba(255,184,41,.18);color:var(--hot)}
+.changes-badge.removed{background:rgba(255,92,92,.18);color:#ff7878}
+.changes-badge.added,.changes-badge.added_day{background:rgba(128,82,255,.22);color:#c4b0ff}
+.changes-text{color:var(--fg);opacity:.92;word-break:break-word}
+.changes-more{
+  margin-top:10px;padding:4px 10px;font-size:12px;font-family:inherit;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  border-radius:999px;color:var(--fg-2);cursor:pointer;
+}
+.changes-more:hover{color:var(--fg);border-color:rgba(255,255,255,.3)}
 #game .gcopy p{color:var(--fg-2);margin:12px 0 0;max-width:46ch}
 #game .gcopy kbd{
   font:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
@@ -413,13 +464,13 @@ footer.foot .sep{margin-left:auto}
   .list li{grid-template-columns:110px minmax(0,1fr);gap:22px;align-items:baseline}
   .list li .t{font-size:14px}
   .list li .r{grid-column:2}
-  #game .gwrap{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}
+  #game .gwrap{grid-template-columns:minmax(340px,460px) minmax(0,1fr)}
 }
 @media (max-width:899px){
   .viz{min-height:clamp(170px,24vh,240px)}
   #brain{height:100%;max-height:none}
-  /* игровое поле держим компактнее, чтобы на телефоне влезало целиком */
-  #gc{max-width:min(300px,74vw)}
+  /* увеличенное игровое поле на телефоне */
+  #gc{max-width:min(400px,92vw)}
   /* На телефоне шапка становится двухэтажной: сверху логотип, дата и «Сегодня»,
      снизу — навигация. Так все разделы доступны одним нажатием. */
   header.top{flex-wrap:wrap;gap:0 10px;padding-top:8px}
@@ -492,7 +543,18 @@ footer.foot .sep{margin-left:auto}
     <section class="sec" id="sched">
       <div class="sec-head">
         <h2><small>Расписание</small><span id="lh">—</span></h2>
-        <p class="sub" id="sub"></p>
+        <div>
+          <p class="sub" id="sub"></p>
+          <p class="sync-note" id="sync-note"><i></i>Расписание обновляется каждый день в 7:00</p>
+        </div>
+      </div>
+      <div class="changes-card" id="changes-box" hidden aria-live="polite">
+        <div class="changes-head">
+          <span class="changes-title">Изменения в расписании</span>
+          <span class="changes-time" id="changes-time"></span>
+        </div>
+        <ul class="changes-list" id="changes-list"></ul>
+        <button type="button" class="changes-more" id="changes-more" hidden></button>
       </div>
       <div class="days">
         <button type="button" class="arrow" id="prev" aria-label="Предыдущий день">‹</button>
@@ -546,7 +608,7 @@ footer.foot .sep{margin-left:auto}
     <span class="field-lab">Игра</span>
     <div class="row">
       <button type="button" class="pill" id="play">Играть в флэппи</button>
-      <span class="hint">Откроется ниже расписания. На перемене подсказка появится сама.</span>
+      <span class="hint">Откроется ниже расписания.</span>
     </div>
   </div>
 
@@ -633,6 +695,7 @@ var DAYS=["воскресенье","понедельник","вторник","с
 var DAYS_SHORT=["вс","пн","вт","ср","чт","пт","сб"];
 var MONTHS=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 var SCHEDULE_URL="schedule.json";
+var CHANGES_URL="changes.json";
 
 var $=function(i){return document.getElementById(i)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
@@ -690,11 +753,59 @@ try{REMOTE=sanitize(JSON.parse(localStorage.getItem("remote")||"{}"))}catch(e){R
 function data(){var o={},k;for(k in BASE)o[k]=BASE[k];for(k in REMOTE)o[k]=REMOTE[k];return o}
 function cacheRemote(){try{localStorage.setItem("remote",JSON.stringify(REMOTE))}catch(e){}}
 function isObj(o){return o&&typeof o==="object"&&!Array.isArray(o)}
+var CHANGES_DATA=null,CHANGES_EXPANDED=false;
+function fmtChangeDate(iso){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));
+  if(!m)return iso||"";
+  var d=new Date(+m[1],+m[2]-1,+m[3]);
+  return (+m[3])+" "+MONTHS[+m[2]-1].slice(0,3)+" ("+DAYS_SHORT[d.getDay()]+")";
+}
+function fmtUpdatedAt(iso){
+  if(!iso)return "";
+  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso));
+  if(!m)return "";
+  return "обновлено "+(+m[3])+" "+MONTHS[+m[2]-1].slice(0,3)+" в "+m[4]+":"+m[5];
+}
+function renderChanges(){
+  var box=$("changes-box"),list=$("changes-list"),tm=$("changes-time"),more=$("changes-more");
+  if(!box||!list)return;
+  var todayKey=key(new Date());
+  var items=(CHANGES_DATA&&Array.isArray(CHANGES_DATA.changes)?CHANGES_DATA.changes:[])
+    .filter(function(c){return c&&c.date>=todayKey&&c.summary});
+  if(!items.length){box.hidden=true;return}
+  box.hidden=false;
+  if(tm)tm.textContent=fmtUpdatedAt(CHANGES_DATA.updatedAt);
+  var limit=CHANGES_EXPANDED?items.length:Math.min(4,items.length);
+  var badgeMap={changed:"изменено",removed:"отменено",added:"добавлено",added_day:"новый день"};
+  list.innerHTML=items.slice(0,limit).map(function(c){
+    var k=c.kind||"changed";
+    var label=badgeMap[k]||"изменено";
+    return '<li>'+
+      '<button type="button" class="changes-date" data-cdate="'+esc(c.date)+'" title="Перейти к этому дню">'+esc(fmtChangeDate(c.date))+'</button>'+
+      '<span class="changes-badge '+esc(k)+'">'+esc(label)+'</span>'+
+      '<span class="changes-text">'+esc(c.summary)+'</span>'+
+    '</li>';
+  }).join("");
+  if(more){
+    if(items.length>4){
+      more.hidden=false;
+      more.textContent=CHANGES_EXPANDED?"Свернуть":"Показать ещё "+(items.length-4);
+    }else{
+      more.hidden=true;
+    }
+  }
+}
+function fetchChanges(){
+  fetch(CHANGES_URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){
+    if(isObj(o)){CHANGES_DATA=o;renderChanges()}
+  }).catch(function(){});
+}
 function fetchRemote(){
   fetch(SCHEDULE_URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){
     var s=sanitize(o);
     if(Object.keys(s).length){REMOTE=s;cacheRemote();render()}
   }).catch(function(){});
+  fetchChanges();
 }
 
 /* ============================================================
@@ -1259,6 +1370,17 @@ on("btn-now","click",function(){go(0)});
 on("strip","click",function(e){
   var b=e.target.closest(".chip");if(!b||b.disabled)return;go(+b.getAttribute("data-off"));
 });
+on("changes-list","click",function(e){
+  var b=e.target.closest(".changes-date");if(!b)return;
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(b.getAttribute("data-cdate")||"");
+  if(!m)return;
+  var now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var t1=new Date(+m[1],+m[2]-1,+m[3]);
+  go(Math.round((t1-t0)/86400000));
+});
+on("changes-more","click",function(){
+  CHANGES_EXPANDED=!CHANGES_EXPANDED;renderChanges();
+});
 on("save","click",function(){saveSchedule()});
 /* «и» / «н» — листать дни, как в календарях */
 document.addEventListener("keydown",function(e){
@@ -1604,8 +1726,7 @@ function renderGame(today,cur,next){
   if(tip){
     var t="";
     if(duringBreak)t="Перемена — самое время";
-    else if(cur)t="Идёт пара — лучше на перемене";
-    else if(next)t="Свободно до "+next.st;
+    else if(!cur&&next)t="Свободно до "+next.st;
     if(tip.textContent!==t)tip.textContent=t;
   }
 
