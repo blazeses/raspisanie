@@ -355,43 +355,59 @@ h2 small{display:block;font-size:12px;font-weight:600;letter-spacing:.14em;text-
   box-shadow:0 0 8px var(--accent);display:inline-block;flex:0 0 auto;
 }
 .changes-card{
-  margin:0 0 22px;padding:16px 18px;border-radius:var(--r-sm);
+  margin:0 0 18px;padding:12px 14px;border-radius:var(--r-sm);
   background:rgba(255,184,41,.06);
   border:1px solid rgba(255,184,41,.28);
   border-left:3px solid var(--hot);
 }
 .changes-card[hidden]{display:none}
 .changes-head{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:8px;
 }
+.changes-head-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
 .changes-title{
-  display:inline-flex;align-items:center;gap:8px;
-  font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
   color:var(--hot);
 }
-.changes-time{font-size:12px;color:var(--fg-2)}
-.changes-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.changes-list li{
-  display:flex;gap:10px;align-items:baseline;font-size:13.5px;line-height:1.45;color:var(--fg);
-}
-.changes-date{
-  flex:0 0 auto;font-size:12px;font-weight:600;color:var(--accent);
-  background:rgba(255,255,255,.06);border:0;border-radius:6px;
-  padding:2px 8px;cursor:pointer;font-family:inherit;
+.changes-time{font-size:11.5px;color:var(--fg-2)}
+.changes-close{
+  flex:0 0 auto;width:26px;height:26px;border:0;border-radius:6px;
+  background:rgba(255,255,255,.06);color:var(--fg-2);
+  font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;
   transition:background .2s var(--ease),color .2s var(--ease);
 }
-.changes-date:hover{background:var(--accent);color:var(--accent-ink)}
+.changes-close:hover{background:rgba(255,255,255,.14);color:var(--fg)}
+.changes-list{list-style:none;margin:0;padding:0;display:grid}
+.changes-list li{
+  display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:start;
+  padding:8px 4px;border-top:1px solid rgba(255,255,255,.07);
+  cursor:pointer;border-radius:6px;transition:background .15s var(--ease);
+}
+.changes-list li:first-child{border-top:0;padding-top:4px}
+.changes-list li:hover{background:rgba(255,255,255,.04)}
+.changes-meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.changes-date{
+  font-size:12px;font-weight:600;color:var(--accent);
+  background:rgba(255,255,255,.07);border:0;border-radius:6px;
+  padding:2px 7px;cursor:pointer;font-family:inherit;white-space:nowrap;
+  transition:background .2s var(--ease),color .2s var(--ease);
+}
+.changes-list li:hover .changes-date{background:var(--accent);color:var(--accent-ink)}
 .changes-badge{
-  flex:0 0 auto;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
-  padding:1px 6px;border-radius:4px;
+  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  padding:1px 6px;border-radius:4px;white-space:nowrap;
 }
 .changes-badge.changed{background:rgba(255,184,41,.18);color:var(--hot)}
 .changes-badge.removed{background:rgba(255,92,92,.18);color:#ff7878}
 .changes-badge.added,.changes-badge.added_day{background:rgba(128,82,255,.22);color:#c4b0ff}
-.changes-text{color:var(--fg);opacity:.92;word-break:break-word}
+.changes-text{
+  font-size:13px;line-height:1.38;color:var(--fg);opacity:.92;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  word-break:break-word;
+}
 .changes-more{
-  margin-top:10px;padding:4px 10px;font-size:12px;font-family:inherit;
+  margin-top:6px;padding:4px 10px;font-size:12px;font-family:inherit;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
   border-radius:999px;color:var(--fg-2);cursor:pointer;
 }
@@ -550,8 +566,11 @@ footer.foot .sep{margin-left:auto}
       </div>
       <div class="changes-card" id="changes-box" hidden aria-live="polite">
         <div class="changes-head">
-          <span class="changes-title">Изменения в расписании</span>
-          <span class="changes-time" id="changes-time"></span>
+          <div class="changes-head-l">
+            <span class="changes-title">Изменения в расписании</span>
+            <span class="changes-time" id="changes-time"></span>
+          </div>
+          <button type="button" class="changes-close" id="changes-close" aria-label="Скрыть изменения" title="Скрыть до следующего обновления">×</button>
         </div>
         <ul class="changes-list" id="changes-list"></ul>
         <button type="button" class="changes-more" id="changes-more" hidden></button>
@@ -766,30 +785,40 @@ function fmtUpdatedAt(iso){
   if(!m)return "";
   return "обновлено "+(+m[3])+" "+MONTHS[+m[2]-1].slice(0,3)+" в "+m[4]+":"+m[5];
 }
+function compactChangeText(s){
+  return String(s||"").replace(/^Добавлено расписание на день\s*\(([^)]+)\):\s*/i,"$1: ");
+}
 function renderChanges(){
   var box=$("changes-box"),list=$("changes-list"),tm=$("changes-time"),more=$("changes-more");
   if(!box||!list)return;
+  var upd=CHANGES_DATA&&CHANGES_DATA.updatedAt?String(CHANGES_DATA.updatedAt):"";
+  var updMs=upd?Date.parse(upd):NaN;
+  var dismissed="";
+  try{dismissed=localStorage.getItem("changes_dismissed")||""}catch(e){}
+  if(!upd||dismissed===upd||(isFinite(updMs)&&Date.now()-updMs>86400000)){box.hidden=true;return}
   var todayKey=key(new Date());
   var items=(CHANGES_DATA&&Array.isArray(CHANGES_DATA.changes)?CHANGES_DATA.changes:[])
     .filter(function(c){return c&&c.date>=todayKey&&c.summary});
   if(!items.length){box.hidden=true;return}
   box.hidden=false;
-  if(tm)tm.textContent=fmtUpdatedAt(CHANGES_DATA.updatedAt);
-  var limit=CHANGES_EXPANDED?items.length:Math.min(4,items.length);
+  if(tm)tm.textContent=fmtUpdatedAt(upd);
+  var limit=CHANGES_EXPANDED?items.length:Math.min(3,items.length);
   var badgeMap={changed:"изменено",removed:"отменено",added:"добавлено",added_day:"новый день"};
   list.innerHTML=items.slice(0,limit).map(function(c){
     var k=c.kind||"changed";
     var label=badgeMap[k]||"изменено";
-    return '<li>'+
-      '<button type="button" class="changes-date" data-cdate="'+esc(c.date)+'" title="Перейти к этому дню">'+esc(fmtChangeDate(c.date))+'</button>'+
-      '<span class="changes-badge '+esc(k)+'">'+esc(label)+'</span>'+
-      '<span class="changes-text">'+esc(c.summary)+'</span>'+
+    return '<li data-cdate="'+esc(c.date)+'" title="Открыть расписание на этот день">'+
+      '<div class="changes-meta">'+
+        '<button type="button" class="changes-date" data-cdate="'+esc(c.date)+'">'+esc(fmtChangeDate(c.date))+'</button>'+
+        '<span class="changes-badge '+esc(k)+'">'+esc(label)+'</span>'+
+      '</div>'+
+      '<span class="changes-text">'+esc(compactChangeText(c.summary))+'</span>'+
     '</li>';
   }).join("");
   if(more){
-    if(items.length>4){
+    if(items.length>3){
       more.hidden=false;
-      more.textContent=CHANGES_EXPANDED?"Свернуть":"Показать ещё "+(items.length-4);
+      more.textContent=CHANGES_EXPANDED?"Свернуть":"Показать ещё "+(items.length-3);
     }else{
       more.hidden=true;
     }
@@ -1371,12 +1400,25 @@ on("strip","click",function(e){
   var b=e.target.closest(".chip");if(!b||b.disabled)return;go(+b.getAttribute("data-off"));
 });
 on("changes-list","click",function(e){
-  var b=e.target.closest(".changes-date");if(!b)return;
-  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(b.getAttribute("data-cdate")||"");
+  var el=e.target.closest("[data-cdate]");if(!el)return;
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(el.getAttribute("data-cdate")||"");
   if(!m)return;
   var now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   var t1=new Date(+m[1],+m[2]-1,+m[3]);
   go(Math.round((t1-t0)/86400000));
+  var target=$("list")||$("strip");
+  if(target){
+    var hdr=document.querySelector("header.top");
+    var topOff=(hdr?hdr.getBoundingClientRect().height:70)+16;
+    var y=target.getBoundingClientRect().top+window.pageYOffset-topOff;
+    window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+  }
+});
+on("changes-close","click",function(){
+  if(CHANGES_DATA&&CHANGES_DATA.updatedAt){
+    try{localStorage.setItem("changes_dismissed",String(CHANGES_DATA.updatedAt))}catch(e){}
+  }
+  var box=$("changes-box");if(box)box.hidden=true;
 });
 on("changes-more","click",function(){
   CHANGES_EXPANDED=!CHANGES_EXPANDED;renderChanges();

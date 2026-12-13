@@ -206,7 +206,7 @@ function computeDiff(oldSched, newSched, fromDate) {
       changes.push({
         date,
         kind: 'added_day',
-        summary: `Добавлено расписание на день (${newList.length} ${pluralPairs(newList.length)}): ${names}`,
+        summary: `${newList.length} ${pluralPairs(newList.length)}: ${names}`,
       });
       continue;
     }
