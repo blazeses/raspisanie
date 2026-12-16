@@ -789,6 +789,11 @@ function compactChangeText(s){
   return String(s||"").replace(/^Добавлено расписание на день\s*\(([^)]+)\):\s*/i,"$1: ");
 }
 function renderChanges(){
+  var note=$("sync-note");
+  if(note&&CHANGES_DATA&&CHANGES_DATA.checkedAt){
+    var cm=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(CHANGES_DATA.checkedAt));
+    if(cm)note.innerHTML='<i></i>Расписание обновляется каждый день в 7:00 · проверено '+(+cm[3])+' '+MONTHS[+cm[2]-1].slice(0,3)+' в '+cm[4]+':'+cm[5];
+  }
   var box=$("changes-box"),list=$("changes-list"),tm=$("changes-time"),more=$("changes-more");
   if(!box||!list)return;
   var upd=CHANGES_DATA&&CHANGES_DATA.updatedAt?String(CHANGES_DATA.updatedAt):"";

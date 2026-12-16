@@ -1,0 +1,43 @@
+name: Автообновление расписания (7:00 МСК)
+
+on:
+  schedule:
+    # 06:50 МСК (03:50 UTC) — с запасом на очередь GitHub Actions, чтобы к 7:00 уже было готово
+    - cron: '50 3 * * *'
+    # 07:15 МСК (04:15 UTC) — резервный прогон на случай временного 503 у spo.rso23.ru
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Получить репозиторий
+        uses: actions/checkout@v4
+
+      - name: Настроить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Синхронизировать расписание из spo.rso23.ru
+        env:
+          RSO_LOGIN: ${{ secrets.RSO_LOGIN }}
+          RSO_PASSWORD: ${{ secrets.RSO_PASSWORD }}
+        run: node scripts/sync-schedule.mjs
+
+      - name: Сохранить изменения в репозиторий
+        run: |
+          git config user.name "Schedule Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add schedule.json changes.json
+          if git diff --cached --quiet; then
+            echo "Изменений нет."
+          else
+            git commit -m "chore: автообновление расписания ($(TZ=Europe/Moscow date +'%d.%m.%Y %H:%M'))"
+            git push
+          fi
