@@ -1210,9 +1210,10 @@ function render(){
         if(ls.length){nx=ls[0];when=i===1?"Завтра":DAYS[d.getDay()]+", "+d.getDate()+" "+MONTHS[d.getMonth()]}
       }
     }
+    var isNyBreak=(now.getMonth()===11&&now.getDate()>=28)||(now.getMonth()===0&&now.getDate()<=15);
     var label;
     if(next){label=today.indexOf(next)===0?"Пары начинаются в "+next.st:"Перемена";phase="break"}
-    else if(!nx){label="Отдых";phase="off"}
+    else if(!nx&&isNyBreak){label="Отдых";phase="off"}
     else if(today.length){label="Пары на сегодня закончились";phase="done"}
     else{label=BELLS[now.getDay()]?"Сегодня пар нет":"Сегодня выходной";phase="off"}
 
@@ -1229,8 +1230,10 @@ function render(){
           last.bar={pct:span>0?Math.max(0,Math.min(100,(nm-pv.e)/span*100)):100,hotEnd:false,span:span>0?span:0};
         }
       }
-    }else{
+    }else if(isNyBreak){
       html+='<h1 class="lesson" style="margin-top:0">'+splitWords("Каникулы!")+'</h1><p class="meta">Как только в журнале появятся новые пары, расписание обновится само.</p>';
+    }else{
+      html+='<h1 class="lesson" style="margin-top:0">Расписание пустое</h1><p class="meta">На ближайшие недели пары не добавлены.</p>';
     }
     heroReady(html);
     status=label+(nx?" Следующая пара: "+nx.l.name+" в "+nx.st:"");
