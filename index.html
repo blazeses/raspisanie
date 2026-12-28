@@ -1212,6 +1212,7 @@ function render(){
     }
     var label;
     if(next){label=today.indexOf(next)===0?"Пары начинаются в "+next.st:"Перемена";phase="break"}
+    else if(!nx){label="Отдых";phase="off"}
     else if(today.length){label="Пары на сегодня закончились";phase="done"}
     else{label=BELLS[now.getDay()]?"Сегодня пар нет":"Сегодня выходной";phase="off"}
 
@@ -1229,7 +1230,7 @@ function render(){
         }
       }
     }else{
-      html+='<h1 class="lesson" style="margin-top:0">Расписание пустое</h1><p class="meta">На ближайшие недели пары не добавлены.</p>';
+      html+='<h1 class="lesson" style="margin-top:0">'+splitWords("Каникулы!")+'</h1><p class="meta">Как только в журнале появятся новые пары, расписание обновится само.</p>';
     }
     heroReady(html);
     status=label+(nx?" Следующая пара: "+nx.l.name+" в "+nx.st:"");
