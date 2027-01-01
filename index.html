@@ -574,7 +574,7 @@ footer.foot .sep{margin-left:auto}
         <h2><small>Расписание</small><span id="lh">—</span></h2>
         <div>
           <p class="sub" id="sub"></p>
-          <p class="sync-note" id="sync-note"><i></i>Расписание обновляется каждый день в 7:00</p>
+          <p class="sync-note" id="sync-note"><i></i>Расписание обновляется каждый день в 6:00</p>
         </div>
       </div>
       <div class="changes-card" id="changes-box" hidden aria-live="polite">
@@ -805,7 +805,7 @@ function renderChanges(){
   var note=$("sync-note");
   if(note&&CHANGES_DATA&&CHANGES_DATA.checkedAt){
     var cm=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(CHANGES_DATA.checkedAt));
-    if(cm)note.innerHTML='<i></i>Расписание обновляется каждый день в 7:00 · проверено '+(+cm[3])+' '+MONTHS[+cm[2]-1].slice(0,3)+' в '+cm[4]+':'+cm[5];
+    if(cm)note.innerHTML='<i></i>Расписание обновляется каждый день в 6:00 · проверено '+(+cm[3])+' '+MONTHS[+cm[2]-1].slice(0,3)+' в '+cm[4]+':'+cm[5];
   }
   var box=$("changes-box"),list=$("changes-list"),tm=$("changes-time"),more=$("changes-more");
   if(!box||!list)return;
